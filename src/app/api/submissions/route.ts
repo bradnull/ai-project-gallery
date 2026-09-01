@@ -7,10 +7,19 @@ import { validateSubmission } from "@/lib/validation";
 export async function GET() {
   try {
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("submissions")
       .select("*")
+      .eq("hidden", false)
       .order("created_at", { ascending: false });
+
+    // Gallery keeps working if the hidden-column migration has not been run yet.
+    if (error && /hidden/i.test(error.message)) {
+      ({ data, error } = await supabase
+        .from("submissions")
+        .select("*")
+        .order("created_at", { ascending: false }));
+    }
 
     if (error) {
       console.error("Failed to fetch submissions:", error.message);
@@ -20,7 +29,9 @@ export async function GET() {
       );
     }
 
-    const submissions = ((data ?? []) as Submission[]).map(toPublicSubmission);
+    const submissions = ((data ?? []) as Submission[])
+      .filter((row) => !row.hidden)
+      .map(toPublicSubmission);
     return NextResponse.json({ submissions });
   } catch (err) {
     const message =

@@ -20,13 +20,30 @@ export type Submission = {
   /** Stored for evaluator use; not shown on public gallery cards */
   gpt_instructions: string | null;
   ai_feedback: string | null;
+  /** Instructor-only; hidden rows are omitted from the public gallery */
+  hidden: boolean;
   created_at: string;
 };
 
 /** Fields the public gallery/detail UI is allowed to show. */
-export type PublicSubmission = Omit<Submission, "gpt_instructions" | "ai_feedback"> & {
+export type PublicSubmission = Omit<
+  Submission,
+  "gpt_instructions" | "ai_feedback" | "hidden"
+> & {
   has_gpt_instructions: boolean;
 };
+
+/** Instructor admin list row. Does not include writeup or GPT instructions. */
+export type AdminSubmission = Pick<
+  Submission,
+  | "id"
+  | "student_name"
+  | "project_name"
+  | "project_url"
+  | "artifact_type"
+  | "created_at"
+  | "hidden"
+>;
 
 export type SubmissionInput = {
   student_name: string;

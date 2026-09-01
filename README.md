@@ -26,8 +26,10 @@ Version 1 focuses on submission, persistent storage, and browsing. AI evaluation
 | `src/lib/types.ts` | Shared types, including evaluation context shape |
 | `src/lib/validation.ts` | Client/server validation rules |
 | `src/lib/submissions.ts` | Insert payload + public/evaluation mappers |
-| `src/lib/supabase.ts` | Supabase client |
+| `src/lib/supabase.ts` | Supabase clients (public + admin) |
+| `src/app/admin/page.tsx` | Instructor-only hide/show page |
 | `supabase/schema.sql` | Database table + RLS policies |
+| `supabase/migrate_hidden.sql` | Adds the `hidden` column on an existing table |
 | `.env.example` | Environment variable template |
 
 ## 1. Set up Supabase
@@ -36,11 +38,12 @@ Version 1 focuses on submission, persistent storage, and browsing. AI evaluation
 2. Open **SQL Editor** → **New query**.
 3. Paste and run everything in `supabase/schema.sql`.
    - If you already ran the older schema, run `supabase/migrate_assignment_fields.sql` instead.
+   - If the table already exists and you are adding hide/show, run `supabase/migrate_hidden.sql`.
 4. Copy your credentials:
    - **Project URL** from **Connect** (or **Project Settings → Data API**)
    - **Publishable key** from **Project Settings → API Keys**  
      (or the legacy `anon` / public key on the Legacy API Keys tab)  
-     Do **not** use the Secret / `service_role` key.
+     Do **not** put the Secret / `service_role` key in `NEXT_PUBLIC_*` variables. That key is only for `SUPABASE_SERVICE_ROLE_KEY` (instructor admin).
 
 ## 2. Environment variables
 
@@ -55,9 +58,13 @@ Required variables:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+ADMIN_SECRET=pick-a-strong-password
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
 ```
 
 Never commit `.env.local` or hard-code credentials.
+
+`ADMIN_SECRET` is the password for `/admin`. `SUPABASE_SERVICE_ROLE_KEY` is the **secret** `service_role` key from **Project Settings → API Keys**. Do not use it in `NEXT_PUBLIC_*` variables.
 
 ## 3. Run locally
 
@@ -72,10 +79,21 @@ Open [http://localhost:3000](http://localhost:3000).
 
 1. Push this repo to GitHub.
 2. Go to [vercel.com](https://vercel.com) → **Add New Project** → import the repo.
-3. Add the same two environment variables in the Vercel project settings.
+3. Add the environment variables in the Vercel project settings (public keys plus `ADMIN_SECRET` and `SUPABASE_SERVICE_ROLE_KEY`).
 4. Deploy.
 
 Vercel will build the Next.js app. Students can then use the public URL to submit and browse projects.
+
+## Hide a project (instructor only)
+
+There is no public hide button. Use the admin page:
+
+1. Run `supabase/migrate_hidden.sql` in the Supabase SQL Editor (once).
+2. Set `ADMIN_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` locally and in Vercel, then redeploy.
+3. Open `/admin` on the deployed site (for example `https://your-app.vercel.app/admin`).
+4. Sign in with `ADMIN_SECRET`, search for the student, and click **Hide from gallery**.
+
+Hidden rows stay in Supabase. **Show in gallery** puts them back. The public list only returns projects where `hidden` is false.
 
 ## Version 2: where AI evaluation goes
 

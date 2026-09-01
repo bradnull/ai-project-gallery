@@ -2,7 +2,12 @@ import type { EvaluationContext, PublicSubmission, Submission, SubmissionInput }
 
 /** Strip evaluator-only fields before sending data to the browser gallery. */
 export function toPublicSubmission(row: Submission): PublicSubmission {
-  const { gpt_instructions, ai_feedback: _aiFeedback, ...rest } = row;
+  const {
+    gpt_instructions,
+    ai_feedback: _aiFeedback,
+    hidden: _hidden,
+    ...rest
+  } = row;
   return {
     ...rest,
     has_gpt_instructions: Boolean(gpt_instructions && gpt_instructions.trim()),

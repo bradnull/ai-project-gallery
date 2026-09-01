@@ -24,19 +24,26 @@ create table if not exists public.submissions (
 
   -- Reserved for Version 2 AI evaluation
   ai_feedback text,
+
+  -- Instructor-only; public gallery omits hidden rows
+  hidden boolean not null default false,
+
   created_at timestamptz not null default now()
 );
 
 create index if not exists submissions_created_at_idx
   on public.submissions (created_at desc);
 
+create index if not exists submissions_hidden_created_at_idx
+  on public.submissions (hidden, created_at desc);
+
 alter table public.submissions enable row level security;
 
-create policy "Anyone can read submissions"
+create policy "Anyone can read visible submissions"
   on public.submissions
   for select
   to anon, authenticated
-  using (true);
+  using (hidden = false);
 
 create policy "Anyone can insert submissions"
   on public.submissions
